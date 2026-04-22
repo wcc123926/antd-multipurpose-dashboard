@@ -44,6 +44,9 @@ type Props = {
   onCompleteTask?: (task: Tasks) => void;
   onViewAll?: () => void;
   title?: string;
+  isFiltered?: boolean;
+  onClearFilter?: () => void;
+  originalTotal?: number;
 } & CardProps;
 
 export const TasksListCard = ({
@@ -57,6 +60,9 @@ export const TasksListCard = ({
   onCompleteTask,
   onViewAll,
   title = '任务列表',
+  isFiltered = false,
+  onClearFilter,
+  originalTotal,
   ...others
 }: Props) => {
   const getTaskMenuItems = (task: Tasks): MenuProps['items'] => [
@@ -210,19 +216,54 @@ export const TasksListCard = ({
   const renderContent = () => {
     const state = getState();
     
+    const getEmptyText = () => {
+      if (isFiltered) {
+        return '筛选后暂无任务';
+      }
+      return '暂无任务';
+    };
+
+    const getEmptyDescription = () => {
+      if (isFiltered) {
+        return (
+          <Flex vertical gap="small" align="center">
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              当前筛选条件下没有找到匹配的任务
+            </Text>
+            {originalTotal !== undefined && originalTotal > 0 && (
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                （系统中共有 {originalTotal} 个任务）
+              </Text>
+            )}
+            {onClearFilter && (
+              <Button 
+                type="primary" 
+                size="small" 
+                style={{ marginTop: 8 }}
+                onClick={onClearFilter}
+              >
+                清除筛选条件
+              </Button>
+            )}
+          </Flex>
+        );
+      }
+      return '当前没有待处理的任务，您可以创建新任务';
+    };
+
     return (
       <DataState
         state={state}
         loadingText="正在加载任务数据..."
-        emptyText="暂无任务"
-        emptyDescription="当前没有待处理的任务，您可以创建新任务或调整筛选条件"
+        emptyText={getEmptyText()}
+        emptyDescription={getEmptyDescription()}
         errorTitle="任务加载失败"
         errorDescription={error?.toString() || '无法获取任务列表，请检查网络连接后重试'}
         onRetry={onRetry}
       >
         <List
           grid={{
-            gutter: 16,
+            gutter: [16, 16],
             xs: 1,
             sm: 1,
             md: 2,
@@ -238,6 +279,7 @@ export const TasksListCard = ({
             align: 'center',
             showSizeChanger: false,
             showQuickJumper: false,
+            size: 'small',
             locale: {
               items_per_page: '条/页',
               jump_to: '跳至',
@@ -251,6 +293,7 @@ export const TasksListCard = ({
           }}
           dataSource={data}
           renderItem={renderTaskCard}
+          style={{ minHeight: 200 }}
         />
       </DataState>
     );

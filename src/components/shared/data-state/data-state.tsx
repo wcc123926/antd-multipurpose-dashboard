@@ -21,9 +21,9 @@ interface DataStateProps {
   state: DataStateType;
   loadingText?: string;
   emptyText?: string;
-  emptyDescription?: string;
+  emptyDescription?: React.ReactNode;
   errorTitle?: string;
-  errorDescription?: string;
+  errorDescription?: React.ReactNode;
   onRetry?: () => void;
   children?: React.ReactNode;
 }
