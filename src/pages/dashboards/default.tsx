@@ -70,6 +70,7 @@ export const DefaultDashboardPage = () => {
   }>({ visible: false, task: null });
   const [selectedTaskStatus, setSelectedTaskStatus] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [filterOverdue, setFilterOverdue] = useState<boolean>(false);
   const [messageApi, contextHolder] = message.useMessage();
 
   const {
@@ -183,6 +184,43 @@ export const DefaultDashboardPage = () => {
     });
   }, [refetchTasks, refetchProjects, refetchNotifications, messageApi]);
 
+  const handleFilterByTaskStatus = useCallback((statusType: 'pending' | 'inProgress' | 'completed' | 'overdue') => {
+    if (statusType === 'overdue') {
+      setFilterOverdue(true);
+      setSelectedTaskStatus(null);
+      setSelectedDate(null);
+      messageApi.success('已筛选逾期任务');
+      return;
+    }
+    
+    setFilterOverdue(false);
+    
+    let status: string | null = null;
+    
+    switch (statusType) {
+      case 'pending':
+        status = 'new';
+        break;
+      case 'inProgress':
+        status = 'in progress';
+        break;
+      case 'completed':
+        status = 'completed';
+        break;
+    }
+    
+    if (status) {
+      setSelectedTaskStatus(status);
+      setSelectedDate(null);
+      const statusMap: Record<string, string> = {
+        'new': '新增',
+        'in progress': '进行中',
+        'completed': '已完成',
+      };
+      messageApi.success(`已筛选${statusMap[status]}任务`);
+    }
+  }, [messageApi]);
+
   const handleViewTask = useCallback((task: Tasks) => {
     setTaskDetailModal({ visible: true, task });
   }, []);
@@ -229,17 +267,41 @@ export const DefaultDashboardPage = () => {
   }, [messageApi]);
 
   const filteredTasks = useMemo(() => {
-    if (!selectedTaskStatus && !selectedDate) {
+    if (!selectedTaskStatus && !selectedDate && !filterOverdue) {
       return tasksListData;
     }
     
-    return tasksListData;
-  }, [tasksListData, selectedTaskStatus, selectedDate]);
+    let result = [...tasksListData];
+    
+    if (filterOverdue) {
+      result = result.filter(t => {
+        const dueDate = new Date(t.due_date);
+        const today = new Date();
+        return dueDate < today && t.status !== 2;
+      });
+      return result;
+    }
+    
+    if (selectedTaskStatus) {
+      const statusMap: Record<string, number> = {
+        'new': 0,
+        'in progress': 1,
+        'completed': 2,
+      };
+      const targetStatus = statusMap[selectedTaskStatus];
+      if (targetStatus !== undefined) {
+        result = result.filter(t => t.status === targetStatus);
+      }
+    }
+    
+    return result;
+  }, [tasksListData, selectedTaskStatus, selectedDate, filterOverdue]);
 
   const clearFilters = useCallback(() => {
     setSelectedTaskStatus(null);
     setSelectedDate(null);
-    messageApi.info('已清除筛选条件');
+    setFilterOverdue(false);
+    messageApi.success('已清除所有筛选条件');
   }, [messageApi]);
 
   return (
@@ -261,7 +323,7 @@ export const DefaultDashboardPage = () => {
         }
         extra={
           <Space size="small">
-            {(selectedTaskStatus || selectedDate) && (
+            {(selectedTaskStatus || selectedDate || filterOverdue) && (
               <Button 
                 type="default" 
                 onClick={clearFilters}
@@ -316,35 +378,82 @@ export const DefaultDashboardPage = () => {
         ]}
       />
 
-      {(selectedTaskStatus || selectedDate) && (
+      {(selectedTaskStatus || selectedDate || filterOverdue) && (
         <div style={{ marginBottom: 16, padding: '0 24px' }}>
-          <Flex wrap="wrap" gap="small" align="center">
-            <Text type="secondary" style={{ marginRight: 8 }}>
-              当前筛选：
-            </Text>
-            {selectedDate && (
-              <Tag 
-                closable 
-                onClose={() => setSelectedDate(null)}
-                color="blue"
-              >
-                日期：{selectedDate}
-              </Tag>
-            )}
-            {selectedTaskStatus && (
-              <Tag 
-                closable 
-                onClose={() => setSelectedTaskStatus(null)}
-                color="green"
-              >
-                状态：{
-                  selectedTaskStatus === 'new' ? '新增' :
-                  selectedTaskStatus === 'in progress' ? '进行中' :
-                  selectedTaskStatus === 'completed' ? '已完成' : selectedTaskStatus
-                }
-              </Tag>
-            )}
-          </Flex>
+          <Card 
+            size="small" 
+            style={{ 
+              background: filterOverdue ? '#fff2f0' : '#f6ffed', 
+              border: `1px solid ${filterOverdue ? '#ffccc7' : '#b7eb8f'}`,
+              borderRadius: 8,
+              transition: 'all 0.3s ease',
+            }}
+            bodyStyle={{ padding: '12px 16px' }}
+          >
+            <Flex wrap="wrap" gap="middle" align="center" justify="space-between">
+              <Flex wrap="wrap" gap="small" align="center">
+                <Text strong style={{ color: filterOverdue ? '#cf1322' : '#389e0d' }}>
+                  {filterOverdue ? '⚠️ 逾期任务' : '🎯 筛选结果'}
+                </Text>
+                <Text type="secondary" style={{ marginRight: 8 }}>
+                  当前条件：
+                </Text>
+                {filterOverdue && (
+                  <Tag 
+                    closable 
+                    onClose={() => setFilterOverdue(false)}
+                    color="red"
+                    style={{ margin: 0 }}
+                  >
+                    🕐 已逾期
+                  </Tag>
+                )}
+                {selectedDate && (
+                  <Tag 
+                    closable 
+                    onClose={() => setSelectedDate(null)}
+                    color="blue"
+                    style={{ margin: 0 }}
+                  >
+                    📅 日期：{selectedDate}
+                  </Tag>
+                )}
+                {selectedTaskStatus && (
+                  <Tag 
+                    closable 
+                    onClose={() => setSelectedTaskStatus(null)}
+                    color="green"
+                    style={{ margin: 0 }}
+                  >
+                    {selectedTaskStatus === 'new' ? '🆕 新增任务' :
+                     selectedTaskStatus === 'in progress' ? '⏳ 进行中' :
+                     selectedTaskStatus === 'completed' ? '✅ 已完成' : selectedTaskStatus}
+                  </Tag>
+                )}
+              </Flex>
+              <Flex gap="middle" align="center">
+                <Tag 
+                  color={filterOverdue ? 'error' : 'success'} 
+                  style={{ 
+                    margin: 0, 
+                    fontSize: 14, 
+                    padding: '4px 12px',
+                    fontWeight: 500,
+                  }}
+                >
+                  📊 共找到 <Text strong style={{ fontSize: 16 }}>{filteredTasks.length}</Text> 个任务
+                </Tag>
+                <Button 
+                  type="primary" 
+                  size="small" 
+                  onClick={clearFilters}
+                  icon={<span>✕</span>}
+                >
+                  清除筛选
+                </Button>
+              </Flex>
+            </Flex>
+          </Card>
         </div>
       )}
 
@@ -358,6 +467,10 @@ export const DefaultDashboardPage = () => {
             onViewProjects={() => messageApi.info('查看所有项目')}
             onViewTasks={() => messageApi.info('查看所有任务')}
             onViewTeam={() => messageApi.info('查看团队成员')}
+            onFilterPendingTasks={() => handleFilterByTaskStatus('pending')}
+            onFilterInProgressTasks={() => handleFilterByTaskStatus('inProgress')}
+            onFilterCompletedTasks={() => handleFilterByTaskStatus('completed')}
+            onFilterOverdueTasks={() => handleFilterByTaskStatus('overdue')}
           />
         </Col>
 
