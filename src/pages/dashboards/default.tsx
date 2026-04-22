@@ -256,18 +256,18 @@ export const DefaultDashboardPage = () => {
       'in progress': '进行中',
       'completed': '已完成',
     };
+    setFilterOverdue(false);
     setSelectedTaskStatus(status);
-    setSelectedDate(day);
-    messageApi.info(`筛选 ${day} 的${statusMap[status] || status}任务`);
+    setSelectedDate(null);
+    messageApi.success(`已筛选${statusMap[status] || status}任务`);
   }, [messageApi]);
 
   const handleDayClick = useCallback((day: string, value: number) => {
-    setSelectedDate(day);
     messageApi.info(`查看 ${day} 的活动详情，共 ${value} 次活动`);
   }, [messageApi]);
 
   const filteredTasks = useMemo(() => {
-    if (!selectedTaskStatus && !selectedDate && !filterOverdue) {
+    if (!selectedTaskStatus && !filterOverdue) {
       return tasksListData;
     }
     
@@ -295,7 +295,7 @@ export const DefaultDashboardPage = () => {
     }
     
     return result;
-  }, [tasksListData, selectedTaskStatus, selectedDate, filterOverdue]);
+  }, [tasksListData, selectedTaskStatus, filterOverdue]);
 
   const clearFilters = useCallback(() => {
     setSelectedTaskStatus(null);
@@ -407,7 +407,7 @@ export const DefaultDashboardPage = () => {
                 <Text type="secondary" style={{ marginRight: 8, fontSize: 13 }}>
                   当前条件：
                 </Text>
-                <Flex wrap="wrap" gap="small">
+                <Flex wrap="wrap" gap="small" style={{ minWidth: 0 }}>
                   {filterOverdue && (
                     <Tag 
                       closable 
@@ -466,7 +466,7 @@ export const DefaultDashboardPage = () => {
                   size="small" 
                   onClick={clearFilters}
                   icon={<span style={{ fontSize: 12 }}>✕</span>}
-                  style={{ minWidth: 80, minHeight: 32 }}
+                  style={{ minWidth: 90, minHeight: 32 }}
                 >
                   清除筛选
                 </Button>
