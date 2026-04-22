@@ -50,6 +50,10 @@ type Props = {
   onViewProjects?: () => void;
   onViewTasks?: () => void;
   onViewTeam?: () => void;
+  onFilterPendingTasks?: () => void;
+  onFilterInProgressTasks?: () => void;
+  onFilterCompletedTasks?: () => void;
+  onFilterOverdueTasks?: () => void;
 } & CardProps;
 
 export const BusinessOverviewCard = ({
@@ -60,6 +64,10 @@ export const BusinessOverviewCard = ({
   onViewProjects,
   onViewTasks,
   onViewTeam,
+  onFilterPendingTasks,
+  onFilterInProgressTasks,
+  onFilterCompletedTasks,
+  onFilterOverdueTasks,
   ...others
 }: Props) => {
   const getState = (): 'loading' | 'error' | 'empty' | 'success' => {
@@ -225,15 +233,71 @@ export const BusinessOverviewCard = ({
                       valueStyle={{ fontSize: 28, fontWeight: 700, color: '#52c41a' }}
                     />
                     <Flex vertical gap="small" align="flex-end">
-                      <Flex gap="small" align="center">
+                      <Flex 
+                        gap="small" 
+                        align="center"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onFilterInProgressTasks?.();
+                        }}
+                        style={{ 
+                          cursor: onFilterInProgressTasks ? 'pointer' : 'default',
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          transition: 'background 0.2s',
+                        }}
+                        onMouseEnter={(e) => {
+                          if (onFilterInProgressTasks) {
+                            e.currentTarget.style.background = 'rgba(250, 173, 20, 0.1)';
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = 'transparent';
+                        }}
+                      >
                         <Text type="secondary" style={{ fontSize: 12 }}>进行中</Text>
-                        <Text strong style={{ fontSize: 14, color: '#faad14' }}>
+                        <Text 
+                          strong 
+                          style={{ 
+                            fontSize: 14, 
+                            color: '#faad14',
+                            textDecoration: onFilterInProgressTasks ? 'underline' : 'none',
+                          }}
+                        >
                           {inProgressTasks}
                         </Text>
                       </Flex>
-                      <Flex gap="small" align="center">
+                      <Flex 
+                        gap="small" 
+                        align="center"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onFilterCompletedTasks?.();
+                        }}
+                        style={{ 
+                          cursor: onFilterCompletedTasks ? 'pointer' : 'default',
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          transition: 'background 0.2s',
+                        }}
+                        onMouseEnter={(e) => {
+                          if (onFilterCompletedTasks) {
+                            e.currentTarget.style.background = 'rgba(82, 196, 26, 0.1)';
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = 'transparent';
+                        }}
+                      >
                         <Text type="secondary" style={{ fontSize: 12 }}>已完成</Text>
-                        <Text strong style={{ fontSize: 14, color: '#52c41a' }}>
+                        <Text 
+                          strong 
+                          style={{ 
+                            fontSize: 14, 
+                            color: '#52c41a',
+                            textDecoration: onFilterCompletedTasks ? 'underline' : 'none',
+                          }}
+                        >
                           {completedTasks}
                         </Text>
                       </Flex>
@@ -258,10 +322,39 @@ export const BusinessOverviewCard = ({
                   </Flex>
 
                   {overdueTasks > 0 && (
-                    <Flex gap="small" align="center" style={{ marginTop: 8 }}>
-                      <ClockCircleOutlined style={{ color: '#ff4d4f' }} />
-                      <Text type="danger" style={{ fontSize: 12 }}>
-                        {overdueTasks} 个任务已逾期
+                    <Flex 
+                      gap="small" 
+                      align="center" 
+                      style={{ 
+                        marginTop: 8,
+                        padding: '8px 12px',
+                        background: '#fff2f0',
+                        borderRadius: 6,
+                        border: '1px solid #ffccc7',
+                        cursor: onFilterOverdueTasks ? 'pointer' : 'default',
+                        transition: 'all 0.2s',
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onFilterOverdueTasks?.();
+                      }}
+                      onMouseEnter={(e) => {
+                        if (onFilterOverdueTasks) {
+                          e.currentTarget.style.background = '#ffccc7';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = '#fff2f0';
+                      }}
+                    >
+                      <ClockCircleOutlined style={{ color: '#ff4d4f', fontSize: 16 }} />
+                      <Text type="danger" style={{ fontSize: 13, fontWeight: 500 }}>
+                        ⚠️ {overdueTasks} 个任务已逾期
+                        {onFilterOverdueTasks && (
+                          <Text type="danger" style={{ fontSize: 12, marginLeft: 4 }}>
+                            (点击查看)
+                          </Text>
+                        )}
                       </Text>
                     </Flex>
                   )}
