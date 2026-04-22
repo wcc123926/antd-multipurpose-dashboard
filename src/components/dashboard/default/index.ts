@@ -8,3 +8,5 @@ export { SubscribersChart } from './subscribers-chart/subscribers-chart.tsx';
 export { WeeklyActivityCard } from './weekly-activity-card/weekly-activity-card.tsx';
 export { TasksChartCard } from './tasks-chart-card/tasks-chart-card.tsx';
 export { TasksListCard } from './tasks-list-card/tasks-list-card.tsx';
+export { BusinessOverviewCard } from './business-overview-card/business-overview-card.tsx';
+export type { BusinessOverviewData, WeeklyActivityData, TaskStatusData } from './business-overview-card/business-overview-card.tsx';
